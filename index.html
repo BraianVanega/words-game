@@ -1,0 +1,727 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Anagramas</title>
+    <style>
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        :root {
+            --bg: #0f1117;
+            --bg2: #1a1c25;
+            --bg3: #22253a;
+            --border: rgba(255, 255, 255, 0.1);
+            --border2: rgba(255, 255, 255, 0.18);
+            --text: #f0f0f0;
+            --text2: #9a9db0;
+            --green: #1D9E75;
+            --green-light: #E1F5EE;
+            --green-dark: #0F6E56;
+            --green-text: #5DCAA5;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100dvh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+            padding: 0;
+        }
+
+        #app {
+            width: 100%;
+            max-width: 420px;
+            min-height: 100dvh;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* HEADER */
+        #header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 16px 20px 12px;
+            border-bottom: 0.5px solid var(--border);
+        }
+
+        #header h1 {
+            font-size: 18px;
+            font-weight: 600;
+            letter-spacing: -0.3px;
+            color: var(--text);
+        }
+
+        #nivel-badge {
+            font-size: 12px;
+            color: var(--green-text);
+            background: rgba(29, 158, 117, 0.12);
+            padding: 4px 12px;
+            border-radius: 20px;
+            border: 0.5px solid rgba(29, 158, 117, 0.3);
+            font-weight: 500;
+        }
+
+        #progress-bar-wrap {
+            padding: 8px 20px 0;
+        }
+
+        #progress-bar-bg {
+            background: var(--bg3);
+            border-radius: 4px;
+            height: 4px;
+            overflow: hidden;
+        }
+
+        #progress-bar {
+            height: 100%;
+            background: var(--green);
+            border-radius: 4px;
+            transition: width 0.4s ease;
+            width: 0%;
+        }
+
+        #progress-label {
+            font-size: 11px;
+            color: var(--text2);
+            margin-top: 4px;
+            text-align: right;
+        }
+
+        /* WORDS AREA */
+        #words-area {
+            flex: 1;
+            overflow-y: auto;
+            padding: 14px 20px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            align-content: flex-start;
+        }
+
+        #words-area::-webkit-scrollbar {
+            width: 3px;
+        }
+
+        #words-area::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        #words-area::-webkit-scrollbar-thumb {
+            background: var(--border2);
+            border-radius: 3px;
+        }
+
+        .word-slot {
+            display: flex;
+            gap: 3px;
+        }
+
+        .letter-box {
+            width: 30px;
+            height: 34px;
+            border-radius: 7px;
+            border: 1.5px solid var(--border2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text2);
+            background: var(--bg2);
+            transition: background 0.25s, border-color 0.25s, color 0.25s, transform 0.15s;
+        }
+
+        .letter-box.first-hint {
+            color: var(--text2);
+            border-color: var(--border2);
+        }
+
+        .letter-box.revealed {
+            background: var(--green);
+            border-color: var(--green);
+            color: #fff;
+            animation: flipIn 0.35s ease forwards;
+        }
+
+        @keyframes flipIn {
+            0% {
+                transform: scaleY(0);
+            }
+
+            50% {
+                transform: scaleY(1.1);
+            }
+
+            100% {
+                transform: scaleY(1);
+            }
+        }
+
+        /* INPUT AREA */
+        #input-area {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 20px 24px;
+            border-top: 0.5px solid var(--border);
+            background: var(--bg);
+        }
+
+        #current-word {
+            display: flex;
+            gap: 5px;
+            min-height: 46px;
+            align-items: center;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .curr-letter {
+            width: 38px;
+            height: 42px;
+            border-radius: 9px;
+            border: 2px solid var(--green);
+            background: rgba(29, 158, 117, 0.15);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            font-weight: 700;
+            color: var(--green-text);
+            animation: popIn 0.12s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        @keyframes popIn {
+            0% {
+                transform: scale(0.5);
+                opacity: 0;
+            }
+
+            100% {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+
+        /* CIRCLE */
+        #circle-container {
+            position: relative;
+            width: 210px;
+            height: 210px;
+        }
+
+        #circle-bg {
+            position: absolute;
+            inset: 0;
+            border-radius: 50%;
+            background: var(--bg2);
+            border: 1.5px solid var(--border2);
+        }
+
+        .circle-letter {
+            position: absolute;
+            width: 46px;
+            height: 46px;
+            border-radius: 50%;
+            background: var(--bg3);
+            border: 1.5px solid var(--border2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 21px;
+            font-weight: 700;
+            color: var(--text);
+            cursor: pointer;
+            transform: translate(-50%, -50%);
+            transition: background 0.12s, color 0.12s, border-color 0.12s, transform 0.08s;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .circle-letter:active {
+            transform: translate(-50%, -50%) scale(0.9);
+        }
+
+        .circle-letter.selected {
+            background: var(--green);
+            color: #fff;
+            border-color: var(--green);
+        }
+
+        .circle-letter.used {
+            opacity: 0.3;
+            cursor: default;
+        }
+
+        /* ACTIONS */
+        #actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        #btn-del,
+        #btn-ok {
+            padding: 10px 22px;
+            border-radius: 10px;
+            border: 1.5px solid var(--border2);
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            background: var(--bg2);
+            color: var(--text);
+            transition: background 0.1s, transform 0.08s;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        #btn-ok {
+            background: var(--green);
+            color: #fff;
+            border-color: var(--green);
+        }
+
+        #btn-del:active {
+            background: var(--bg3);
+            transform: scale(0.96);
+        }
+
+        #btn-ok:active {
+            background: var(--green-dark);
+            transform: scale(0.96);
+        }
+
+        /* TOAST */
+        #toast {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(20, 22, 32, 0.95);
+            color: var(--text);
+            padding: 10px 22px;
+            border-radius: 24px;
+            font-size: 14px;
+            font-weight: 500;
+            border: 0.5px solid var(--border2);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s;
+            z-index: 100;
+            white-space: nowrap;
+        }
+
+        #toast.show {
+            opacity: 1;
+        }
+
+        /* WIN SCREEN */
+        #win-screen {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 18px;
+            min-height: 100dvh;
+            padding: 32px 24px;
+            text-align: center;
+            background: var(--bg);
+        }
+
+        .win-emoji {
+            font-size: 56px;
+        }
+
+        #win-screen h2 {
+            font-size: 26px;
+            font-weight: 700;
+            color: var(--text);
+            letter-spacing: -0.5px;
+        }
+
+        #win-screen p {
+            font-size: 15px;
+            color: var(--text2);
+            line-height: 1.5;
+        }
+
+        .win-words {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            justify-content: center;
+            max-width: 300px;
+        }
+
+        .win-word-tag {
+            background: rgba(29, 158, 117, 0.15);
+            color: var(--green-text);
+            border: 0.5px solid rgba(29, 158, 117, 0.3);
+            padding: 5px 14px;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        #btn-next {
+            margin-top: 8px;
+            padding: 14px 40px;
+            border-radius: 12px;
+            background: var(--green);
+            color: #fff;
+            border: none;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.1s, transform 0.08s;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        #btn-next:active {
+            background: var(--green-dark);
+            transform: scale(0.97);
+        }
+
+        /* SHAKE ANIMATION */
+        @keyframes shake {
+
+            0%,
+            100% {
+                transform: translateX(0);
+            }
+
+            20% {
+                transform: translateX(-6px);
+            }
+
+            40% {
+                transform: translateX(6px);
+            }
+
+            60% {
+                transform: translateX(-4px);
+            }
+
+            80% {
+                transform: translateX(4px);
+            }
+        }
+
+        .shake {
+            animation: shake 0.35s ease;
+        }
+    </style>
+</head>
+
+<body>
+    <div id="app">
+
+        <!-- GAME -->
+        <div id="game" style="display:flex; flex-direction:column; flex:1;">
+            <div id="header">
+                <h1>Anagramas</h1>
+                <span id="nivel-badge">Nivel 1</span>
+            </div>
+            <div id="progress-bar-wrap">
+                <div id="progress-bar-bg">
+                    <div id="progress-bar"></div>
+                </div>
+                <div id="progress-label">0 / 0 palabras</div>
+            </div>
+            <div id="words-area"></div>
+            <div id="input-area">
+                <div id="current-word"></div>
+                <div id="circle-container">
+                    <div id="circle-bg"></div>
+                </div>
+                <div id="actions">
+                    <button id="btn-del">⌫ Borrar</button>
+                    <button id="btn-ok">Confirmar</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- WIN -->
+        <div id="win-screen">
+            <div class="win-emoji">🎉</div>
+            <h2 id="win-title">¡Nivel completado!</h2>
+            <p id="win-sub"></p>
+            <div class="win-words" id="win-words"></div>
+            <button id="btn-next">Siguiente nivel →</button>
+        </div>
+
+    </div>
+
+    <div id="toast"></div>
+
+    <script>
+        // ============================================================
+        // NIVELES — editá este JSON para agregar o modificar niveles
+        // Cada nivel tiene:
+        //   letters: las letras del círculo (pueden repetirse)
+        //   words:   las palabras válidas a encontrar
+        // ============================================================
+        const LEVELS = [
+            {
+                letters: ["A", "R", "C", "A", "T"],
+                words: ["RATA", "CARA", "ARCA", "TARA", "ACTA", "ATAR", "CATA"]
+            },
+            {
+                letters: ["S", "O", "L", "A", "P"],
+                words: ["SOPA", "PALO", "LOSA", "PASO", "SAPO", "POAS", "ALOS"]
+            },
+            {
+                letters: ["M", "A", "R", "E", "S"],
+                words: ["MARE", "REMA", "SERA", "ERAS", "ARME", "SEMA", "ARES"]
+            },
+            {
+                letters: ["T", "I", "E", "N", "D", "A"],
+                words: ["IDEA", "ANTE", "TEND", "DINA", "AIDE", "NETA", "TIEN", "INDIA", "TANDA"]
+            },
+            {
+                letters: ["P", "L", "A", "N", "T", "A"],
+                words: ["PLAN", "PLANA", "LATA", "PATA", "NATA", "ANTA", "TALPA", "NATAL", "ANAT"]
+            },
+            {
+                letters: ["C", "O", "M", "E", "R"],
+                words: ["COME", "CORE", "MERO", "REMO", "CREO", "COER", "MECO"]
+            }
+        ];
+        // ============================================================
+
+        let state = { level: 0, found: [], selected: [] };
+        let usedIdxs = [];
+        let toastTimer = null;
+
+        function saveState() {
+            try { localStorage.setItem('anagrama_v1', JSON.stringify({ level: state.level, found: state.found })); } catch (e) { }
+        }
+
+        function loadState() {
+            try {
+                const s = JSON.parse(localStorage.getItem('anagrama_v1'));
+                if (s && typeof s.level === 'number' && s.level < LEVELS.length) {
+                    state.level = s.level;
+                    state.found = Array.isArray(s.found) ? s.found : [];
+                }
+            } catch (e) { }
+        }
+
+        function currentLevel() { return LEVELS[state.level]; }
+
+        function renderWords() {
+            const area = document.getElementById('words-area');
+            area.innerHTML = '';
+            currentLevel().words.forEach(word => {
+                const slot = document.createElement('div');
+                slot.className = 'word-slot';
+                slot.dataset.word = word;
+                const isFound = state.found.includes(word);
+                word.split('').forEach((ch, i) => {
+                    const box = document.createElement('div');
+                    box.className = 'letter-box' + (isFound ? ' revealed' : (i === 0 ? ' first-hint' : ''));
+                    box.textContent = (isFound || i === 0) ? ch : '';
+                    slot.appendChild(box);
+                });
+                area.appendChild(slot);
+            });
+            updateProgress();
+        }
+
+        function revealWord(word) {
+            const slot = document.querySelector(`.word-slot[data-word="${word}"]`);
+            if (!slot) return;
+            const boxes = slot.querySelectorAll('.letter-box');
+            boxes.forEach((box, i) => {
+                setTimeout(() => {
+                    box.classList.add('revealed');
+                    box.textContent = word[i];
+                }, i * 60);
+            });
+        }
+
+        function updateProgress() {
+            const total = currentLevel().words.length;
+            const found = state.found.length;
+            const pct = total > 0 ? (found / total) * 100 : 0;
+            document.getElementById('progress-bar').style.width = pct + '%';
+            document.getElementById('progress-label').textContent = found + ' / ' + total + ' palabras';
+        }
+
+        function renderCircle() {
+            const cont = document.getElementById('circle-container');
+            cont.querySelectorAll('.circle-letter').forEach(el => el.remove());
+            const letters = currentLevel().letters;
+            const n = letters.length;
+            const r = 76;
+            const cx = 105, cy = 105;
+            letters.forEach((ch, i) => {
+                const angle = (i / n) * 2 * Math.PI - Math.PI / 2;
+                const x = cx + r * Math.cos(angle);
+                const y = cy + r * Math.sin(angle);
+                const btn = document.createElement('div');
+                btn.className = 'circle-letter';
+                btn.textContent = ch;
+                btn.dataset.idx = i;
+                btn.style.left = x + 'px';
+                btn.style.top = y + 'px';
+                btn.addEventListener('click', () => selectLetter(btn, i));
+                cont.appendChild(btn);
+            });
+        }
+
+        function renderCurrent() {
+            const div = document.getElementById('current-word');
+            div.innerHTML = '';
+            state.selected.forEach(({ ch }) => {
+                const box = document.createElement('div');
+                box.className = 'curr-letter';
+                box.textContent = ch;
+                div.appendChild(box);
+            });
+        }
+
+        function selectLetter(btn, idx) {
+            if (usedIdxs.includes(idx)) return;
+            usedIdxs.push(idx);
+            btn.classList.add('selected');
+            state.selected.push({ ch: btn.textContent, idx });
+            renderCurrent();
+        }
+
+        function deleteLast() {
+            if (state.selected.length === 0) return;
+            const last = state.selected.pop();
+            usedIdxs = usedIdxs.filter(i => i !== last.idx);
+            document.querySelectorAll('.circle-letter').forEach(b => {
+                if (parseInt(b.dataset.idx) === last.idx) b.classList.remove('selected');
+            });
+            renderCurrent();
+        }
+
+        function confirmWord() {
+            if (state.selected.length < 2) return;
+            const word = state.selected.map(s => s.ch).join('');
+            const words = currentLevel().words;
+
+            if (state.found.includes(word)) {
+                showToast('Ya la encontraste ✓');
+                shakeInput();
+            } else if (words.includes(word)) {
+                state.found.push(word);
+                saveState();
+                revealWord(word);
+                updateProgress();
+                showToast('¡Bien! ' + word);
+                if (state.found.length === words.length) {
+                    setTimeout(showWin, 900);
+                }
+            } else {
+                showToast('No está en la lista');
+                shakeInput();
+            }
+
+            state.selected = [];
+            usedIdxs = [];
+            document.querySelectorAll('.circle-letter').forEach(b => b.classList.remove('selected'));
+            renderCurrent();
+        }
+
+        function shakeInput() {
+            const div = document.getElementById('current-word');
+            div.classList.remove('shake');
+            void div.offsetWidth;
+            div.classList.add('shake');
+            setTimeout(() => div.classList.remove('shake'), 400);
+        }
+
+        function showToast(msg, duration = 1500) {
+            const t = document.getElementById('toast');
+            t.textContent = msg;
+            t.classList.add('show');
+            if (toastTimer) clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => t.classList.remove('show'), duration);
+        }
+
+        function showWin() {
+            document.getElementById('game').style.display = 'none';
+            const ws = document.getElementById('win-screen');
+            ws.style.display = 'flex';
+            document.getElementById('win-title').textContent = '¡Nivel ' + (state.level + 1) + ' completado!';
+            const isLast = state.level === LEVELS.length - 1;
+            document.getElementById('win-sub').textContent = isLast
+                ? '¡Completaste todos los niveles! Volvés al primero.'
+                : 'Encontraste todas las palabras. ¿Podés con el siguiente?';
+
+            const winWords = document.getElementById('win-words');
+            winWords.innerHTML = '';
+            state.found.forEach(w => {
+                const tag = document.createElement('div');
+                tag.className = 'win-word-tag';
+                tag.textContent = w;
+                winWords.appendChild(tag);
+            });
+
+            const btnNext = document.getElementById('btn-next');
+            btnNext.textContent = isLast ? 'Volver al inicio →' : 'Siguiente nivel →';
+        }
+
+        function nextLevel() {
+            state.level = (state.level + 1) % LEVELS.length;
+            state.found = [];
+            state.selected = [];
+            usedIdxs = [];
+            saveState();
+            document.getElementById('win-screen').style.display = 'none';
+            document.getElementById('game').style.display = 'flex';
+            init();
+        }
+
+        function init() {
+            document.getElementById('nivel-badge').textContent = 'Nivel ' + (state.level + 1);
+            state.selected = [];
+            usedIdxs = [];
+            renderWords();
+            renderCircle();
+            renderCurrent();
+        }
+
+        // KEYBOARD SUPPORT
+        document.addEventListener('keydown', e => {
+            if (e.key === 'Backspace') { deleteLast(); return; }
+            if (e.key === 'Enter') { confirmWord(); return; }
+            const ch = e.key.toUpperCase();
+            if (!/^[A-ZÁÉÍÓÚÜÑ]$/.test(ch)) return;
+            const letters = currentLevel().letters;
+            const available = letters.map((l, i) => ({ l, i }))
+                .filter(({ i }) => !usedIdxs.includes(i))
+                .find(({ l }) => l === ch);
+            if (!available) return;
+            const btn = document.querySelector(`.circle-letter[data-idx="${available.i}"]`);
+            if (btn) selectLetter(btn, available.i);
+        });
+
+        document.getElementById('btn-del').addEventListener('click', deleteLast);
+        document.getElementById('btn-ok').addEventListener('click', confirmWord);
+        document.getElementById('btn-next').addEventListener('click', nextLevel);
+
+        loadState();
+        init();
+    </script>
+</body>
+
+</html>
